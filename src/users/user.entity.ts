@@ -10,6 +10,9 @@ export class User {
 
 	@Prop({ required: true, trim: true })
 	name: string;
+
+	@Prop({ required: true, unique: true, trim: true })
+	stripeCustomerId: string;
 }
 
 export const UserSchema = SchemaFactory.createForClass(User);

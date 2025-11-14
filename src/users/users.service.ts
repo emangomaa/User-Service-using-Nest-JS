@@ -4,15 +4,29 @@ import { Model } from 'mongoose';
 import { User, UserDocument } from './user.entity';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
+import { PaymentService } from '../payment/payment.service';
 
 @Injectable()
 export class UsersService {
 	constructor(
 		@InjectModel(User.name) private readonly userModel: Model<UserDocument>,
+		private readonly paymentService: PaymentService
 	) {}
 
 	async create(payload: CreateUserDto): Promise<User> {
-		const created = await this.userModel.create(payload);
+		const existing = await this.userModel.findOne({ email: payload.email });
+		if (existing) {
+			throw new Error(`User with email ${payload.email} already exists`);
+		}
+		const stripeCustomerId = await this.paymentService.createStripeCustomer({
+			email: payload.email,
+			name: payload.name,
+		});
+
+		const created = await this.userModel.create({
+			...payload,
+			stripeCustomerId,
+		});
 		const user = created.toObject();
 		return user;
 	}
